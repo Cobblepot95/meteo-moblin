@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moblin Widget Overlay</title>
+    <!-- Import d'une police moderne (Inter) et des icônes météo -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.12/css/weather-icons.min.css">
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: transparent; /* Indispensable pour le streaming */
+            color: #ffffff;
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+            overflow: hidden;
+        }
+
+        /* Style global des blocs (Effet verre dépoli) */
+        .widget-card {
+            background: rgba(15, 15, 20, 0.65);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        /* --- Style Date & Heure --- */
+        .time-box {
+            display: flex;
+            flex-direction: column;
+        }
+        #clock {
+            font-size: 1.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+        #date {
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: capitalize;
+        }
+
+        /* --- Style Météo & Pays --- */
+        .weather-icon {
+            font-size: 2rem;
+            color: #38bdf8; /* Bleu clair moderne */
+        }
+        .info-box {
+            display: flex;
+            flex-direction: column;
+        }
+        .temp-line {
+            font-size: 1.4rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .location-line {
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .flag {
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BLOC 1 : DATE & HEURE -->
+    <div class="widget-card">
+        <div class="time-box">
+            <div id="clock">00:00:00</div>
+            <div id="date">Chargement...</div>
+        </div>
+    </div>
+
+    <!-- BLOC 2 : MÉTÉO & PAYS -->
+    <div class="widget-card" id="weather-card">
+        <i class="wi wi-cloudy weather-icon" id="w-icon"></i>
+        <div class="info-box">
+            <div class="temp-line"><span id="temp">--</span>°C</div>
+            <div class="location-line">
+                <span id="flag" class="flag">📍</span>
+                <span id="city">Recherche...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- HORLOGE ---
+        function updateClock() {
+            const now = new Date();
+            
+            // Heure
+            document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+
+            // Date
+            document.getElementById('date').textContent = now.toLocaleDateString('fr-FR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'short'
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- MÉTÉO & LOCALISATION (API Gratuite sans clé) ---
+        async function getWeatherData() {
+            try {
+                // 1. Récupère la position et le pays via l'IP
+                const geoIpRes = await fetch('https://ipapi.co/json/');
+                const geoData = await geoIpRes.json();
+                
+                const lat = geoData.latitude;
+                const lon = geoData.longitude;
+                const city = geoData.city;
+                const countryCode = geoData.country_code;
+                
+                // Convertit le code pays (ex: "FR") en émoji drapeau
+                const flagEmoji = countryCode.toUpperCase().replace(/./g, char => 
+                    String.fromCodePoint(char.charCodeAt(0) + 127397)
+                );
+
+                document.getElementById('city').textContent = `${city}`;
+                document.getElementById('flag').textContent = flagEmoji;
+
+                // 2. Récupère la météo via Open-Meteo (Sans clé API requise)
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+                const weatherData = await weatherRes.json();
+                
+                const temp = Math.round(weatherData.current_weather.temperature);
+                const weatherCode = weatherData.current_weather.weathercode;
+
+                document.getElementById('temp').textContent = temp;
+                
+                // Associe le code météo à une icône stylisée
+                mapWeatherIcon(weatherCode);
+
+            } catch (error) {
+                console.error("Erreur de récupération des données:", error);
+                document.getElementById('city').textContent = "Météo indisponible";
+            }
+        }
+
+        // Correspondance simplifiée des codes Open-Meteo vers les icônes CSS
+        function mapWeatherIcon(code) {
+            const iconEl = document.getElementById('w-icon');
+            iconEl.className = "wi weather-icon "; // reset
+            
+            if (code === 0) iconEl.className += "wi-day-sunny";
+            else if (code >= 1 && code <= 3) iconEl.className += "wi-day-cloudy";
+            else if (code >= 45 && code <= 48) iconEl.className += "wi-fog";
+            else if (code >= 51 && code <= 67) iconEl.className += "wi-rain";
+            else if (code >= 71 && code <= 77) iconEl.className += "wi-snow";
+            else if (code >= 80 && code <= 82) iconEl.className += "wi-showers";
+            else if (code >= 95) iconEl.className += "wi-thunderstorm";
+            else iconEl.className += "wi-cloudy";
+        }
+
+        // Met à jour la météo toutes les 15 minutes
+        getWeatherData();
+        setInterval(getWeatherData, 15 * 60 * 1000);
+    </script>
+</body>
+</html>
