@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Moblin Widget Overlay</title>
-    <!-- Import d'une police moderne (Inter) et des icônes météo -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <title>Moblin Widget Compact</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/weather-icons/2.0.12/css/weather-icons.min.css">
     
     <style>
@@ -17,76 +16,77 @@
 
         body {
             font-family: 'Inter', sans-serif;
-            background: transparent; /* Indispensable pour le streaming */
+            background: transparent;
             color: #ffffff;
-            padding: 20px;
+            padding: 8px;
             display: flex;
-            gap: 20px;
+            gap: 10px; /* Espace réduit entre les deux blocs */
             overflow: hidden;
         }
 
-        /* Style global des blocs (Effet verre dépoli) */
+        /* Style global ultra-compact (Effet verre dépoli sobre) */
         .widget-card {
-            background: rgba(15, 15, 20, 0.65);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 16px;
-            padding: 15px 25px;
+            background: rgba(10, 10, 12, 0.7);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px; /* Coins un peu moins arrondis pour le format compact */
+            padding: 6px 12px; /* Marges internes réduites au minimum */
             display: flex;
             align-items: center;
-            gap: 15px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            gap: 10px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+            text-shadow: 0 1px 3px rgba(0,0,0,0.6);
         }
 
         /* --- Style Date & Heure --- */
         .time-box {
             display: flex;
             flex-direction: column;
+            justify-content: center;
         }
         #clock {
-            font-size: 1.8rem;
+            font-size: 1.3rem; /* Plus petit pour écran mobile */
             font-weight: 600;
-            letter-spacing: 0.5px;
-            color: #ffffff;
+            letter-spacing: 0.2px;
+            line-height: 1.2;
         }
         #date {
-            font-size: 0.9rem;
+            font-size: 0.75rem;
             color: rgba(255, 255, 255, 0.7);
             text-transform: capitalize;
+            line-height: 1.2;
         }
 
         /* --- Style Météo & Pays --- */
         .weather-icon {
-            font-size: 2rem;
-            color: #38bdf8; /* Bleu clair moderne */
+            font-size: 1.4rem; /* Icône plus discrète */
+            color: #38bdf8;
         }
         .info-box {
             display: flex;
             flex-direction: column;
+            justify-content: center;
         }
         .temp-line {
-            font-size: 1.4rem;
+            font-size: 1.15rem;
             font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
+            line-height: 1.2;
         }
         .location-line {
-            font-size: 0.85rem;
+            font-size: 0.75rem;
             color: rgba(255, 255, 255, 0.7);
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
+            line-height: 1.2;
         }
         .flag {
-            font-size: 1.1rem;
+            font-size: 0.85rem;
         }
     </style>
 </head>
 <body>
 
-    <!-- BLOC 1 : DATE & HEURE -->
     <div class="widget-card">
         <div class="time-box">
             <div id="clock">00:00:00</div>
@@ -94,14 +94,13 @@
         </div>
     </div>
 
-    <!-- BLOC 2 : MÉTÉO & PAYS -->
     <div class="widget-card" id="weather-card">
         <i class="wi wi-cloudy weather-icon" id="w-icon"></i>
         <div class="info-box">
             <div class="temp-line"><span id="temp">--</span>°C</div>
             <div class="location-line">
-                <span id="flag" class="flag">📍</span>
-                <span id="city">Recherche...</span>
+                <span class="flag">🇫🇷</span>
+                <span id="city">Venette</span>
             </div>
         </div>
     </div>
@@ -111,16 +110,14 @@
         function updateClock() {
             const now = new Date();
             
-            // Heure
             document.getElementById('clock').textContent = now.toLocaleTimeString('fr-FR', {
                 hour: '2-digit',
                 minute: '2-digit',
                 second: '2-digit'
             });
 
-            // Date
             document.getElementById('date').textContent = now.toLocaleDateString('fr-FR', {
-                weekday: 'long',
+                weekday: 'short', /* Version courte (ex: "lun." au lieu de "lundi") */
                 day: 'numeric',
                 month: 'short'
             });
@@ -128,27 +125,13 @@
         setInterval(updateClock, 1000);
         updateClock();
 
-        // --- MÉTÉO & LOCALISATION (API Gratuite sans clé) ---
+        // --- MÉTÉO PRÉCISE (Coordonnées fixes pour éviter les erreurs d'IP) ---
         async function getWeatherData() {
+            // Configuration manuelle de votre position exacte
+            const lat = 49.4123; 
+            const lon = 2.7998;
+            
             try {
-                // 1. Récupère la position et le pays via l'IP
-                const geoIpRes = await fetch('https://ipapi.co/json/');
-                const geoData = await geoIpRes.json();
-                
-                const lat = geoData.latitude;
-                const lon = geoData.longitude;
-                const city = geoData.city;
-                const countryCode = geoData.country_code;
-                
-                // Convertit le code pays (ex: "FR") en émoji drapeau
-                const flagEmoji = countryCode.toUpperCase().replace(/./g, char => 
-                    String.fromCodePoint(char.charCodeAt(0) + 127397)
-                );
-
-                document.getElementById('city').textContent = `${city}`;
-                document.getElementById('flag').textContent = flagEmoji;
-
-                // 2. Récupère la météo via Open-Meteo (Sans clé API requise)
                 const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
                 const weatherData = await weatherRes.json();
                 
@@ -156,20 +139,16 @@
                 const weatherCode = weatherData.current_weather.weathercode;
 
                 document.getElementById('temp').textContent = temp;
-                
-                // Associe le code météo à une icône stylisée
                 mapWeatherIcon(weatherCode);
 
             } catch (error) {
-                console.error("Erreur de récupération des données:", error);
-                document.getElementById('city').textContent = "Météo indisponible";
+                console.error("Erreur météo:", error);
             }
         }
 
-        // Correspondance simplifiée des codes Open-Meteo vers les icônes CSS
         function mapWeatherIcon(code) {
             const iconEl = document.getElementById('w-icon');
-            iconEl.className = "wi weather-icon "; // reset
+            iconEl.className = "wi weather-icon ";
             
             if (code === 0) iconEl.className += "wi-day-sunny";
             else if (code >= 1 && code <= 3) iconEl.className += "wi-day-cloudy";
@@ -181,7 +160,6 @@
             else iconEl.className += "wi-cloudy";
         }
 
-        // Met à jour la météo toutes les 15 minutes
         getWeatherData();
         setInterval(getWeatherData, 15 * 60 * 1000);
     </script>
